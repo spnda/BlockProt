@@ -70,6 +70,7 @@ messages:
     (Click here to disable these hints.)
   hint_hover_text: "Open a menu from BlockProt or click here to disable hints."
   disabled_hints: "§6Disabled hints!"
+  type_in_chat: "type it in the chat (or type \"cancel\" to abort)."
 
 integrations:
   lands:

@@ -21,6 +21,7 @@ package de.sean.blockprot.bukkit;
 import de.sean.blockprot.bukkit.commands.BlockProtCommand;
 import de.sean.blockprot.bukkit.config.DefaultConfig;
 import de.sean.blockprot.bukkit.integrations.*;
+import de.sean.blockprot.bukkit.inventories.TextInput;
 import de.sean.blockprot.bukkit.listeners.*;
 import de.sean.blockprot.bukkit.metrics.IntegrationBarChart;
 import de.sean.blockprot.bukkit.nbt.StatHandler;
@@ -161,15 +162,13 @@ public final class BlockProt extends JavaPlugin {
         /* Check for updates */
         Bukkit.getScheduler().runTaskAsynchronously(this, new UpdateChecker(this.getDescription()));
 
-        // We'll try and get the AnvilGUI API to select the version wrapper. Should it fail, we display an error that
-        // we do not support the current Minecraft version.
+        // AnvilGUI is only used for text prompts (friend search, block name). If it does not support the current
+        // Minecraft version, we keep the plugin running and ask for the text in the chat instead.
         try {
             new VersionMatcher().match();
-        } catch (IllegalStateException e) {
-            final var message = "This plugin does not support the current Minecraft version! Please check if there is a new update available.";
-            getLogger().severe(message);
-            getServer().getPluginManager().registerEvents(new ErrorEventListener(message), this);
-            return;
+        } catch (RuntimeException | LinkageError e) {
+            getLogger().warning("AnvilGUI does not support this Minecraft version, text prompts will use the chat instead.");
+            TextInput.setAnvilAvailable(false);
         }
 
         MinecraftVersion.disableUpdateCheck();
@@ -194,6 +193,7 @@ public final class BlockProt extends JavaPlugin {
         registerEvent(pm, new JoinEventListener());
         registerEvent(pm, new PistonEventListener());
         registerEvent(pm, new RedstoneEventListener());
+        registerEvent(pm, new TextInput());
 
         Objects.requireNonNull(this.getCommand("blockprot"))
             .setExecutor(new BlockProtCommand());

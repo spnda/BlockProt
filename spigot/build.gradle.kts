@@ -6,11 +6,8 @@ buildscript {
 
 plugins {
     id("maven-publish")
-    // Since the original shadow is currently not being updated, we need to use this fork instead.
-    // See https://plugins.gradle.org/plugin/io.github.goooler.shadow
-    id("io.github.goooler.shadow") version "8.1.7"
-    id("net.kyori.blossom") version "1.3.1"
-    id("xyz.jpenilla.run-paper") version "2.3.0"
+    id("com.gradleup.shadow") version "9.6.1"
+    id("xyz.jpenilla.run-paper") version "3.1.0"
 }
 
 val nbtApiVersion: String by project
@@ -44,8 +41,10 @@ dependencies {
     implementation(project(":common"))
 
     // Spigot
-    compileOnly("org.spigotmc:spigot-api:1.21.3-R0.1-SNAPSHOT")
+    compileOnly("org.spigotmc:spigot-api:26.3-R0.1-SNAPSHOT")
     compileOnly("org.apache.commons:commons-lang3:3.13.0")
+    // javax.annotation (JSR-305), no longer pulled in transitively by spigot-api 26.x.
+    compileOnly("com.google.code.findbugs:jsr305:3.0.2")
 
     // bStats
     api("org.bstats:bstats-bukkit:3.0.2")
@@ -62,20 +61,34 @@ dependencies {
     implementation("com.github.angeschossen:LandsAPI:6.28.11")
 }
 
-blossom {
-    // We use blossom to dynamically get the list of language files
-    // and inject them into the Translator.java source file.
-    replaceToken(
-        "\$TRANSLATION_FILES",
-        // Get the first sourceSet and iterate over all resource files.
-        fileTree(sourceSets["main"].resources.srcDirs.first()).files.filter {
-            // Use a regex string to only include translations_xx.yml files.
-            it.path.contains("translations_[a-z].+?.yml".toRegex())
-        }.map {
-            it.name
-        }.toString(),
-        "src/main/java/de/sean/blockprot/bukkit/Translator.java"
-    )
+// Generates the TranslationFiles class, which lists all bundled translations_xx.yml files.
+// (This used to be done by the blossom plugin, which does not work on Gradle 9.)
+val generatedSourcesDir = layout.buildDirectory.dir("generated/sources/translations/java")
+val langDir = layout.projectDirectory.dir("src/main/resources/lang")
+val generateTranslationFiles by tasks.registering {
+    inputs.dir(langDir)
+    outputs.dir(generatedSourcesDir)
+    doLast {
+        val names = langDir.asFile.listFiles().orEmpty()
+            .map { it.name }
+            .filter { it.matches("translations_[a-z].+?\\.yml".toRegex()) }
+            .sorted()
+        val out = generatedSourcesDir.get().file("de/sean/blockprot/bukkit/TranslationFiles.java").asFile
+        out.parentFile.mkdirs()
+        out.writeText(
+            "package de.sean.blockprot.bukkit;\n\n" +
+            "final class TranslationFiles {\n" +
+            "    static final String LIST = \"$names\";\n\n" +
+            "    private TranslationFiles() {}\n" +
+            "}\n"
+        )
+    }
+}
+sourceSets["main"].java.srcDir(generateTranslationFiles)
+
+// Minecraft 26.x servers (and the spigot-api jar) require Java 25.
+tasks.compileJava {
+    options.release.set(25)
 }
 
 java {
@@ -93,7 +106,7 @@ tasks.processResources {
 
 tasks.javadoc {
     options {
-        source = "17"
+        source = "25"
         encoding = "UTF-8"
         memberLevel = JavadocMemberLevel.PACKAGE
         (this as CoreJavadocOptions).addStringOption("Xdoclint:none", "-quiet")
@@ -134,7 +147,7 @@ tasks.runServer {
     downloadPlugins {
         url("https://download.luckperms.net/1561/bukkit/loader/LuckPerms-Bukkit-5.4.146.jar")
     }
-    minecraftVersion("1.21.5")
+    minecraftVersion("26.3")
 }
 
 publishing {

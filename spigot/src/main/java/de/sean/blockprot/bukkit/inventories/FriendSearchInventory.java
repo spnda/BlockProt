@@ -18,35 +18,18 @@
 
 package de.sean.blockprot.bukkit.inventories;
 
-import de.sean.blockprot.bukkit.BlockProt;
 import de.sean.blockprot.bukkit.TranslationKey;
 import de.sean.blockprot.bukkit.Translator;
-import net.wesjd.anvilgui.AnvilGUI;
 import org.bukkit.entity.Player;
-import org.bukkit.inventory.Inventory;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Unmodifiable;
-
-import java.util.Collections;
-import java.util.List;
 
 public class FriendSearchInventory {
     public static void openAnvilInventory(@NotNull final Player requestingPlayer) {
-        (new AnvilGUI.Builder())
-            .onClick(FriendSearchInventory::onCompleteCallback)
-            .text("Name")
-            .title(Translator.get(TranslationKey.INVENTORIES__FRIENDS__SEARCH))
-            .plugin(BlockProt.getInstance())
-            .open(requestingPlayer);
-    }
-
-    private static @NotNull @Unmodifiable List<AnvilGUI.ResponseAction> onCompleteCallback(@NotNull final Integer slot, @NotNull AnvilGUI.StateSnapshot snapshot) {
-        if (slot != AnvilGUI.Slot.OUTPUT) {
-            return Collections.emptyList();
-        }
-
-        Inventory inventory = new FriendSearchResultInventory().fill(snapshot.getPlayer(), snapshot.getText());
-        if (inventory == null) return List.of(AnvilGUI.ResponseAction.close());
-        return List.of(AnvilGUI.ResponseAction.openInventory(inventory));
+        TextInput.open(
+            requestingPlayer,
+            Translator.get(TranslationKey.INVENTORIES__FRIENDS__SEARCH),
+            "Name",
+            text -> new FriendSearchResultInventory().fill(requestingPlayer, text)
+        );
     }
 }

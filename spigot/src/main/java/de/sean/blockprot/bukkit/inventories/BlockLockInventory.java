@@ -25,7 +25,6 @@ import de.sean.blockprot.bukkit.Translator;
 import de.sean.blockprot.bukkit.events.BlockAccessMenuEvent;
 import de.sean.blockprot.bukkit.nbt.BlockNBTHandler;
 import de.sean.blockprot.bukkit.nbt.PlayerInventoryClipboard;
-import net.wesjd.anvilgui.AnvilGUI;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Player;
@@ -36,8 +35,6 @@ import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.Collections;
-import java.util.List;
 
 public class BlockLockInventory extends BlockProtInventory {
     @Override
@@ -108,24 +105,18 @@ public class BlockLockInventory extends BlockProtInventory {
                 }
                 case NAME_TAG -> {
                     player.closeInventory();
-                    new AnvilGUI.Builder()
-                        .text("Block name")
-                        .title(Translator.get(TranslationKey.INVENTORIES__SET_BLOCK_NAME))
-                        .plugin(BlockProt.getInstance())
-                        .onClick((Integer slot, AnvilGUI.StateSnapshot snapshot) -> {
-                            if (slot != AnvilGUI.Slot.OUTPUT) {
-                                return Collections.emptyList();
-                            }
+                    TextInput.open(
+                        player,
+                        Translator.get(TranslationKey.INVENTORIES__SET_BLOCK_NAME),
+                        "Block name",
+                        text -> {
+                            var invState = InventoryState.get(player.getUniqueId());
+                            if (invState == null || invState.getBlock() == null) return null;
 
-                            var invState = InventoryState.get(snapshot.getPlayer().getUniqueId());
-                            assert(invState.getBlock() != null);
-
-                            new BlockNBTHandler(invState.getBlock()).setName(snapshot.getText());
-                            Inventory inventory = new BlockLockInventory().fill(player, block.getType(), new BlockNBTHandler(block));
-                            if (inventory == null) return List.of(AnvilGUI.ResponseAction.close());
-                            return List.of(AnvilGUI.ResponseAction.openInventory(inventory));
-                        })
-                        .open(player);
+                            new BlockNBTHandler(invState.getBlock()).setName(text);
+                            return new BlockLockInventory().fill(player, block.getType(), new BlockNBTHandler(block));
+                        }
+                    );
                 }
                 case SPYGLASS -> closeAndOpen(player, new BlockInspectContentsInventory(player).fill());
                 default -> closeAndOpen(

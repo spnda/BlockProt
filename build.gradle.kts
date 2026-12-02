@@ -14,7 +14,7 @@ buildscript {
 plugins {
     id("org.gradle.java-library")
     id("org.ajoberstar.grgit") version "5.2.1"
-    id("org.cadixdev.licenser") version "0.6.1"
+    id("net.minecraftforge.licenser") version "1.2.0"
 }
 
 fun gitBranchName(): String {
@@ -33,7 +33,7 @@ val blockProtVersion: String by project
 
 allprojects {
     apply(plugin = "org.gradle.java-library")
-    apply(plugin = "org.cadixdev.licenser")
+    apply(plugin = "net.minecraftforge.licenser")
 
     group = "de.sean.blockprot"
     version = blockProtVersion
@@ -69,6 +69,7 @@ allprojects {
         license {
             header(rootProject.file("HEADER.txt"))
             include("**/*.java")
+            exclude("**/TranslationFiles.java") // generated at build time
             properties {
                 this["year"] = "2021 - 2025"
             }

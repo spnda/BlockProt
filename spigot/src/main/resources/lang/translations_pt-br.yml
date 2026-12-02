@@ -61,6 +61,7 @@ messages:
     desativar essas dicas.)\n"
   hint_hover_text: Abra um menu do BlockProt ou clique aqui para desativar as dicas.
   disabled_hints: "§6Dicas desativadas!"
+  type_in_chat: digite no chat (ou digite "cancel" para cancelar).
 integrations:
   lands:
     protect_containers_flag_name: Proteger contêineres (BlockProt)
